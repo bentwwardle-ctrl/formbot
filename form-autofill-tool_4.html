@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FormBot">
+<title>FormBot — Smart Autofill</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #2a2a3a;
+    --accent: #00e5a0;
+    --accent2: #7c4dff;
+    --text: #e8e8f0;
+    --muted: #666680;
+    --danger: #ff4d6d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .glow-orb {
+    position: fixed;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,229,160,0.08) 0%, transparent 70%);
+    top: -100px;
+    right: -100px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow-orb2 {
+    position: fixed;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(124,77,255,0.07) 0%, transparent 70%);
+    bottom: -100px;
+    left: -50px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .logo {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  .badge {
+    margin-left: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 32px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px;
+    background: transparent;
+    border: none;
+    border-radius: 9px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+
+  .tab.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ===== PROFILE PANEL ===== */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  input, select, textarea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px;
+    transition: all 0.2s;
+    width: 100%;
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,229,160,0.08);
+  }
+
+  input::placeholder { color: var(--muted); }
+
+  select option { background: var(--surface); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title .icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .icon-green { background: rgba(0,229,160,0.15); }
+  .icon-purple { background: rgba(124,77,255,0.15); }
+  .icon-blue { background: rgba(0,150,255,0.15); }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 9px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.2px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #00ffb3; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: rgba(255,77,109,0.1);
+    color: var(--danger);
+    border: 1px solid rgba(255,77,109,0.3);
+  }
+
+  .save-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  .save-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .save-status.show { opacity: 1; }
+
+  /* ===== BOOKMARKLET PANEL ===== */
+  .bookmarklet-hero {
+    background: linear-gradient(135deg, rgba(0,229,160,0.05), rgba(124,77,255,0.05));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .bookmarklet-hero h2 {
+    font-size: 26px;
+    font-weight: 800;
+    margin-bottom: 10px;
+  }
+
+  .bookmarklet-hero p {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 400px;
+    margin: 0 auto 28px;
+    line-height: 1.6;
+  }
+
+  .bookmarklet-btn {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 14px 28px;
+    border-radius: 10px;
+    text-decoration: none;
+    cursor: grab;
+    border: none;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(0,229,160,0.3);
+  }
+
+  .bookmarklet-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,229,160,0.4);
+  }
+
+  .drag-hint {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 14px;
+    letter-spacing: 0.5px;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(0,229,160,0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 12px;
+  }
+
+  .step h4 { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .step p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* ===== DEMO PANEL ===== */
+  .demo-form {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .demo-form::before {
+    content: 'DEMO FORM';
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    opacity: 0.5;
+  }
+
+  .demo-form h3 {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+
+  .demo-form p.sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+  }
+
+  .autofill-bar {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: rgba(0,229,160,0.05);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+  }
+
+  .autofill-bar span {
+    font-size: 13px;
+    color: var(--accent);
+    flex: 1;
+  }
+
+  .field-filled input {
+    border-color: rgba(0,229,160,0.4);
+    background: rgba(0,229,160,0.03);
+    animation: fillPulse 0.4s ease;
+  }
+
+  @keyframes fillPulse {
+    0% { transform: scale(1); border-color: var(--accent); }
+    50% { transform: scale(1.01); }
+    100% { transform: scale(1); }
+  }
+
+  .profiles-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .profile-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .profile-item:hover { border-color: var(--accent); }
+
+  .profile-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .profile-name { font-weight: 700; font-size: 14px; }
+  .profile-email { font-size: 12px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  .profile-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: all 0.2s;
+  }
+
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.del:hover { border-color: var(--danger); color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .empty-state .icon { font-size: 32px; margin-bottom: 10px; }
+
+  /* Notification */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 13px;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    z-index: 1000;
+    transform: translateY(60px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ===== LOE / PRE-APPROVAL UPLOAD ===== */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s;
+    background: var(--surface);
+    position: relative;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0,229,160,0.04);
+  }
+  .upload-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  .upload-icon { font-size: 28px; margin-bottom: 8px; }
+  .upload-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .upload-sub { font-size: 12px; color: var(--muted); }
+  .upload-sub span { color: var(--accent); font-family: 'Space Mono', monospace; }
+
+  .doc-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: rgba(0,229,160,0.05);
+    border: 1px solid rgba(0,229,160,0.25);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+  .doc-icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(0,229,160,0.12);
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .doc-info { flex: 1; min-width: 0; }
+  .doc-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-meta { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; margin-top: 2px; }
+  .doc-remove {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 7px;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .doc-remove:hover { border-color: var(--danger); color: var(--danger); }
+
+  .doc-type-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .doc-type-tab {
+    flex: 1;
+    padding: 8px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .doc-type-tab.active {
+    background: rgba(0,229,160,0.08);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ===== ELIGIBILITY TOGGLE ===== */
+  .eligibility-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-top: 24px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    user-select: none;
+  }
+  .eligibility-toggle-row:hover { border-color: var(--accent); }
+  .eligibility-toggle-row.on { border-color: rgba(0,229,160,0.4); background: rgba(0,229,160,0.04); }
+
+  .eligibility-toggle-label { display: flex; align-items: center; gap: 10px; }
+  .eligibility-toggle-label span { font-size: 14px; font-weight: 700; }
+  .eligibility-toggle-label small { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  .toggle-switch {
+    width: 44px;
+    height: 24px;
+    background: var(--border);
+    border-radius: 12px;
+    position: relative;
+    transition: background 0.25s;
+    flex-shrink: 0;
+  }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: #fff;
+    border-radius: 50%;
+    top: 3px;
+    left: 3px;
+    transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  }
+  .toggle-switch.on { background: var(--accent); }
+  .toggle-switch.on::after { transform: translateX(20px); }
+
+  .eligibility-pdf-section {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.35s ease, opacity 0.25s ease, margin-top 0.25s ease;
+    margin-top: 0;
+  }
+  .eligibility-pdf-section.visible {
+    max-height: 500px;
+    opacity: 1;
+    margin-top: 16px;
+  }
+
+  @media (max-width: 600px) {
+    .field-grid { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr; }
+  }
+
+  /* ===== TOUCH / IPAD OPTIMISATIONS ===== */
+
+  /* Prevent tap highlight flash */
+  * { -webkit-tap-highlight-color: transparent; }
+
+  /* Larger tap targets on touch devices */
+  @media (pointer: coarse) {
+    .tab {
+      padding: 14px 10px;
+      font-size: 14px;
+    }
+
+    input, select, textarea {
+      font-size: 16px; /* prevents iOS auto-zoom on focus */
+      padding: 13px 16px;
+      border-radius: 10px;
+      min-height: 48px;
+    }
+
+    .btn {
+      padding: 15px 24px;
+      font-size: 15px;
+      border-radius: 12px;
+      min-height: 52px;
+    }
+
+    .btn-fill {
+      padding: 20px;
+      font-size: 18px;
+      border-radius: 14px;
+      min-height: 64px;
+    }
+
+    label {
+      font-size: 12px;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .field-grid {
+      gap: 14px;
+    }
+
+    .lot-grid {
+      gap: 12px;
+    }
+
+    .lot-wrap input {
+      padding-left: 44px;
+      min-height: 48px;
+    }
+
+    .lot-tag {
+      font-size: 11px;
+      left: 14px;
+    }
+
+    .icon-btn, .p-btn, .doc-remove {
+      width: 44px;
+      height: 44px;
+      font-size: 16px;
+      border-radius: 10px;
+    }
+
+    .doc-type-tab {
+      padding: 12px 8px;
+      font-size: 12px;
+      min-height: 48px;
+    }
+
+    .upload-zone {
+      padding: 36px 20px;
+    }
+
+    .upload-title { font-size: 16px; }
+    .upload-sub { font-size: 13px; }
+
+    .autofill-bar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .autofill-bar span { text-align: center; font-size: 14px; }
+
+    .btn-primary.autofill-btn {
+      width: 100%;
+      justify-content: center;
+      padding: 16px;
+      font-size: 16px;
+    }
+
+    .profile-item {
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .profile-name { font-size: 15px; }
+    .profile-email { font-size: 12px; }
+
+    .profile-avatar {
+      width: 44px;
+      height: 44px;
+      font-size: 18px;
+      border-radius: 11px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      margin-top: 24px;
+      margin-bottom: 10px;
+    }
+
+    .card {
+      padding: 20px;
+      border-radius: 16px;
+    }
+
+    .card-title { font-size: 16px; margin-bottom: 20px; }
+
+    .save-bar {
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .save-bar .btn { flex: 1; justify-content: center; }
+
+    /* Bigger eligibility toggle */
+    .eligibility-toggle-row {
+      padding: 18px 20px;
+      border-radius: 14px;
+    }
+
+    .toggle-switch {
+      width: 52px;
+      height: 30px;
+      border-radius: 15px;
+    }
+
+    .toggle-switch::after {
+      width: 22px;
+      height: 22px;
+      top: 4px;
+      left: 4px;
+    }
+
+    .toggle-switch.on::after { transform: translateX(22px); }
+
+    .eligibility-toggle-label span { font-size: 15px; }
+    .eligibility-toggle-label small { font-size: 11px; }
+
+    /* Tab strip sticky at top on mobile */
+    .tabs {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--bg);
+      padding: 8px 0;
+      margin-left: -24px;
+      margin-right: -24px;
+      padding-left: 24px;
+      padding-right: 24px;
+      border-bottom: 1px solid var(--border);
+      border-radius: 0;
+    }
+
+    .tab { font-size: 13px; }
+
+    /* Bigger step numbers in bookmarklet tab */
+    .step-num {
+      width: 40px;
+      height: 40px;
+      font-size: 15px;
+    }
+
+    .step h4 { font-size: 14px; }
+    .step p { font-size: 13px; }
+
+    /* Demo form */
+    .demo-form { padding: 20px; border-radius: 16px; }
+    .demo-form h3 { font-size: 20px; }
+
+    /* Container padding */
+    .container { padding: 24px 16px 120px; }
+
+    /* Header */
+    header h1 { font-size: 24px; }
+    .logo { width: 48px; height: 48px; font-size: 22px; border-radius: 12px; }
+
+    /* Bookmarklet button — bigger drag target */
+    .bookmarklet-btn {
+      padding: 18px 32px;
+      font-size: 15px;
+      border-radius: 14px;
+    }
+
+    /* Steps grid stacks on narrow */
+    .steps { grid-template-columns: 1fr; }
+
+    /* Smooth scroll for long forms */
+    html { scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
+  }
+
+  /* iPad specifically (768px+) — two column stays but bigger touch targets */
+  @media (pointer: coarse) and (min-width: 768px) {
+    .container { max-width: 680px; padding: 32px 28px 100px; }
+    .field-grid { gap: 16px; }
+    input, select { font-size: 16px; padding: 14px 16px; }
+    .tabs { position: static; border-radius: 12px; margin: 0 0 24px; border: 1px solid var(--border); }
+    .steps { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* ── BOOKMARK SAVE BANNER ── */
+  .bookmark-save-banner {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.35);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    animation: pulse-border 2s ease infinite;
+  }
+  @keyframes pulse-border {
+    0%, 100% { border-color: rgba(0,229,160,0.35); }
+    50%       { border-color: rgba(0,229,160,0.8); }
+  }
+  .bookmark-save-banner .banner-icon { font-size: 22px; flex-shrink: 0; }
+  .bookmark-save-banner .banner-text { flex: 1; }
+  .bookmark-save-banner .banner-text strong { display: block; font-size: 13px; color: var(--accent); margin-bottom: 2px; }
+  .bookmark-save-banner .banner-text span { font-size: 11px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="glow-orb"></div>
+<div class="glow-orb2"></div>
+
+<div class="container">
+  <header>
+    <div class="logo">🤖</div>
+    <h1>Form<span>Bot</span></h1>
+    <div class="badge">v1.0</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('profile')">👤 My Profiles</button>
+    <button class="tab" onclick="switchTab('bookmarklet')">🔖 Bookmarklet</button>
+    <button class="tab" onclick="switchTab('demo')">🧪 Test Demo</button>
+  </div>
+
+  <!-- PROFILE PANEL -->
+  <div class="panel active" id="panel-profile">
+    <div class="card">
+      <div class="card-title">
+        <div class="icon icon-green">👤</div>
+        Active Profile
+      </div>
+
+      <div class="section-label">Personal Info</div>
+      <div class="field-grid">
+        <div class="field-group">
+          <label>First Name</label>
+          <input type="text" id="firstName" placeholder="Jane" oninput="markDirty()">
+        </div>
+        <div class="field-group">
+          <label>Last Name</label>
+          <input type="text" id="lastName" placeholder="Smith" oninput="markDirty()">
+        </div>
+        <div class="field-group">
+          <label>Email</label>
+          <input type="email" id="email" placeholder="jane@example.com" oninput="markDirty()">
+        </div>
+        <div class="field-group">
+          <label>Phone</label>
+          <input type="tel" id="phone" placeholder="+61 4XX XXX XXX" oninput="markDirty()">
+        </div>
+
+      </div>
+
+      <div class="section-label">Address</div>
+      <div class="field-grid">
+        <div class="field-group full">
+          <label>Lot Preferences <span style="color:var(--muted);font-weight:400;font-size:10px;margin-left:6px;">LAND RELEASE — RANKED 1ST TO 3RD CHOICE</span></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:4px;">
+            <div style="position:relative;">
+              <span style="position:absolute;top:50%;left:12px;transform:translateY(-50%);font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);font-weight:700;pointer-events:none;">1ST</span>
+              <input type="text" id="lotNumber" placeholder="e.g. 42" oninput="markDirty()" style="padding-left:38px;">
+            </div>
+            <div style="position:relative;">
+              <span style="position:absolute;top:50%;left:12px;transform:translateY(-50%);font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);font-weight:700;pointer-events:none;">2ND</span>
+              <input type="text" id="lotNumber2" placeholder="e.g. 43" oninput="markDirty()" style="padding-left:38px;">
+            </div>
+            <div style="position:relative;">
+              <span style="position:absolute;top:50%;left:12px;transform:translateY(-50%);font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);font-weight:700;pointer-events:none;">3RD</span>
+              <input type="text" id="lotNumber3" placeholder="e.g. 44" oninput="markDirty()" style="padding-left:38px;">
+            </div>
+          </div>
+        </div>
+        <div class="field-group">
+          <label>Unit / Apartment</label>
+          <input type="text" id="unitNumber" placeholder="Unit 3" oninput="markDirty()">
+        </div>
+        <div class="field-group">
+          <label>Street Number</label>
+          <input type="text" id="streetNumber" placeholder="42" oninput="markDirty()">
+        </div>
+        <div class="field-group">
+          <label>Street Name</label>
+          <input type="text" id="streetName" placeholder="George Street" oninput="markDirty()">
+        </div>
+        <div class="field-group full">
+          <label>Full Street Address</label>
+          <input type="text" id="address" placeholder="42 George Street" oninput="markDirty()">
+        </div>
+        <div class="field-group">
+          <label>Suburb / City</label>
+          <input type="text" id="city" placeholder="Sydney" oninput="markDirty()">
+        </div>
+        <div class="field-group">
+          <label>State / Territory</label>
+          <select id="state" onchange="markDirty()">
+            <option value="">Select...</option>
+            <option>ACT</option>
+            <option>NSW</option>
+            <option>NT</option>
+            <option>QLD</option>
+            <option>SA</option>
+            <option>TAS</option>
+            <option>VIC</option>
+            <option>WA</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Postcode</label>
+          <input type="text" id="zip" placeholder="2000" oninput="markDirty()" maxlength="4">
+        </div>
+        <div class="field-group">
+          <label>Country</label>
+          <input type="text" id="country" placeholder="Australia" oninput="markDirty()">
+        </div>
+      </div>
+
+      <div class="section-label">Finance Documents</div>
+      <div class="field-grid">
+        <div class="field-group full">
+          <div class="doc-type-tabs">
+            <button class="doc-type-tab active" onclick="setDocType('loe', this)">📄 Letter of Eligibility</button>
+            <button class="doc-type-tab" onclick="setDocType('preapproval', this)">🏦 Pre-Approval</button>
+            <button class="doc-type-tab" onclick="setDocType('other', this)">📎 Other</button>
+          </div>
+          <div class="upload-zone" id="uploadZone"
+            ondragover="event.preventDefault();this.classList.add('drag-over')"
+            ondragleave="this.classList.remove('drag-over')"
+            ondrop="handleDrop(event)">
+            <input type="file" accept=".pdf" onchange="handleFileSelect(this.files[0])" id="pdfInput">
+            <div class="upload-icon">📤</div>
+            <div class="upload-title">Drop your PDF here or <span style="color:var(--accent)">browse</span></div>
+            <div class="upload-sub">Accepted: <span>.PDF</span> · Max 10MB</div>
+          </div>
+          <div id="docPreview"></div>
+        </div>
+      </div>
+
+      <div class="save-bar">
+        <button class="btn btn-primary" onclick="saveProfile()">💾 Save Profile</button>
+        <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+        <span class="save-status" id="saveStatus">✓ Saved!</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <div class="icon icon-purple">📋</div>
+        Saved Profiles
+      </div>
+      <div class="profiles-list" id="profilesList">
+        <div class="empty-state">
+          <div class="icon">📭</div>
+          No profiles saved yet. Fill in your info above and hit Save.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKMARKLET PANEL -->
+  <div class="panel" id="panel-bookmarklet">
+    <!-- Save reminder banner — shown after profile is saved -->
+    <div class="bookmark-save-banner" id="bookmarkSaveBanner">
+      <div class="banner-icon">📌</div>
+      <div class="banner-text">
+        <strong>Re-save your bookmark!</strong>
+        <span>Your profile is now embedded in the button below. Tap &amp; hold it → <em>Add to Bookmarks</em> to update your saved bookmark with your latest details.</span>
+      </div>
+    </div>
+
+    <div class="bookmarklet-hero">
+      <h2>One-Click Autofill</h2>
+      <p id="bookmarkletDesc">Drag the button below to your browser's bookmarks bar. Then click it on any registration page to instantly fill the form.</p>
+      <a id="bookmarkletLink" class="bookmarklet-btn" href="#" onclick="return false;">
+        🤖 FormBot — Autofill
+      </a>
+      <div class="drag-hint" id="dragHint">↑ DRAG TO BOOKMARKS BAR ↑</div>
+    </div>
+
+    <!-- Desktop steps -->
+    <div class="steps" id="stepsDesktop">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h4>Save your profile</h4>
+        <p>Fill in your info in the "My Profiles" tab and click Save.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h4>Add the bookmarklet</h4>
+        <p>Drag the green button above to your browser's bookmarks bar.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h4>Autofill any form</h4>
+        <p>Visit any registration page and click the bookmarklet to fill it instantly.</p>
+      </div>
+    </div>
+
+    <!-- iPad/touch steps -->
+    <div class="steps" id="stepsTouch" style="display:none">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h4>Save your profile</h4>
+        <p>Fill in your details in "My Profiles" and tap Save. You'll be sent here automatically.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h4>Tap &amp; hold the button</h4>
+        <p>Tap and hold the green button above → tap <strong>Add to Bookmarks</strong> → save to Favourites.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h4>Use on any form</h4>
+        <p>Go to a registration page → tap the address bar → tap your bookmark → done.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <div class="icon icon-blue">🔍</div>
+        What it fills
+      </div>
+      <p style="font-size: 13px; color: var(--muted); line-height: 1.8;">
+        The bookmarklet intelligently detects form fields by their <code style="background: var(--surface); padding: 2px 6px; border-radius: 4px; font-family: Space Mono, monospace; font-size: 11px;">name</code>, <code style="background: var(--surface); padding: 2px 6px; border-radius: 4px; font-family: Space Mono, monospace; font-size: 11px;">id</code>, <code style="background: var(--surface); padding: 2px 6px; border-radius: 4px; font-family: Space Mono, monospace; font-size: 11px;">placeholder</code>, and <code style="background: var(--surface); padding: 2px 6px; border-radius: 4px; font-family: Space Mono, monospace; font-size: 11px;">autocomplete</code> attributes.
+        It supports: first/last name, email, phone, address, suburb/city, state/territory, postcode, country, username, and password fields on virtually any website.
+      </p>
+    </div>
+  </div>
+
+  <!-- DEMO PANEL -->
+  <div class="panel" id="panel-demo">
+    <div class="demo-form">
+      <h3>Event Registration</h3>
+      <p class="sub">TechConf 2026 — Sydney, NSW</p>
+
+      <div class="autofill-bar">
+        <span>🤖 FormBot is ready — click to autofill this form</span>
+        <button class="btn btn-primary" onclick="autofillDemo()">⚡ Autofill Now</button>
+      </div>
+
+      <div class="field-grid">
+        <div class="field-group" id="df-firstName">
+          <label>First Name *</label>
+          <input type="text" id="demo-firstName" placeholder="First name">
+        </div>
+        <div class="field-group" id="df-lastName">
+          <label>Last Name *</label>
+          <input type="text" id="demo-lastName" placeholder="Last name">
+        </div>
+        <div class="field-group" id="df-email">
+          <label>Email Address *</label>
+          <input type="email" id="demo-email" placeholder="your@email.com">
+        </div>
+        <div class="field-group" id="df-phone">
+          <label>Phone Number</label>
+          <input type="tel" id="demo-phone" placeholder="Phone">
+        </div>
+        <div class="field-group full" id="df-address">
+          <label>Street Address</label>
+          <input type="text" id="demo-address" placeholder="Street address">
+        </div>
+        <div class="field-group" id="df-city">
+          <label>Suburb / City</label>
+          <input type="text" id="demo-city" placeholder="Sydney">
+        </div>
+        <div class="field-group" id="df-zip">
+          <label>Postcode</label>
+          <input type="text" id="demo-zip" placeholder="2000">
+        </div>
+      </div>
+
+      <!-- Lot Preferences -->
+      <div class="field-group full" style="margin-top: 8px;">
+        <label>Lot Preferences <span style="color:var(--muted);font-weight:400;font-size:10px;margin-left:6px;">LAND RELEASE — RANKED 1ST TO 3RD CHOICE</span></label>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:4px;">
+          <div style="position:relative;">
+            <span style="position:absolute;top:50%;left:12px;transform:translateY(-50%);font-family:'Space Mono',monospace;font-size:10px;color:var(--accent);font-weight:700;pointer-events:none;">1ST</span>
+            <input type="text" id="demo-lotNumber" placeholder="e.g. 42" style="padding-left:38px;">
+          </div>
+          <div style="position:relative;">
+            <span style="position:absolute;top:50%;left:12px;transform:translateY(-50%);font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);font-weight:700;pointer-events:none;">2ND</span>
+            <input type="text" id="demo-lotNumber2" placeholder="e.g. 43" style="padding-left:38px;">
+          </div>
+          <div style="position:relative;">
+            <span style="position:absolute;top:50%;left:12px;transform:translateY(-50%);font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);font-weight:700;pointer-events:none;">3RD</span>
+            <input type="text" id="demo-lotNumber3" placeholder="e.g. 44" style="padding-left:38px;">
+          </div>
+        </div>
+      </div>
+
+      <!-- Proof of Eligibility Toggle -->
+      <div class="eligibility-toggle-row" id="eligibilityToggleRow" onclick="toggleEligibility()">
+        <div class="eligibility-toggle-label">
+          <span>🪪 Proof of Eligibility</span>
+          <small>REQUIRED FOR LAND RELEASE</small>
+        </div>
+        <div class="toggle-switch" id="eligibilitySwitch"></div>
+      </div>
+
+      <!-- Collapsible PDF upload -->
+      <div class="eligibility-pdf-section" id="eligibilityPdfSection">
+        <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin-bottom:12px;">Finance Document</div>
+        <div class="doc-type-tabs">
+          <button class="doc-type-tab active" id="demoTab-loe" onclick="setDemoDocType('loe', this)">📄 Letter of Eligibility</button>
+          <button class="doc-type-tab" id="demoTab-preapproval" onclick="setDemoDocType('preapproval', this)">🏦 Pre-Approval</button>
+          <button class="doc-type-tab" id="demoTab-other" onclick="setDemoDocType('other', this)">📎 Other</button>
+        </div>
+        <div class="upload-zone" id="demoUploadZone"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleDemoDrop(event)">
+          <input type="file" accept=".pdf" onchange="handleDemoFileSelect(this.files[0])" id="demoPdfInput">
+          <div class="upload-icon">📤</div>
+          <div class="upload-title">Drop your PDF here or <span style="color:var(--accent)">browse</span></div>
+          <div class="upload-sub">Accepted: <span>.PDF</span> · Max 10MB</div>
+        </div>
+        <div id="demoDocPreview"></div>
+      </div>
+
+      <div style="margin-top: 16px;">
+        <button class="btn btn-secondary" onclick="clearDemo()">Clear Form</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== STATE =====
+  let profiles = (function(){ try { return JSON.parse(localStorage.getItem('formbot_profiles') || '[]'); } catch(e) { return []; } })();
+  let uploadedDoc = null;
+  let docType = 'loe';
+  let activeProfile = (function(){ try { return JSON.parse(localStorage.getItem('formbot_active') || 'null'); } catch(e) { return null; } })();
+  let isDirty = false;
+
+  const FIELDS = ['firstName','lastName','email','phone','lotNumber','lotNumber2','lotNumber3','unitNumber','streetNumber','streetName','address','city','state','zip','country'];
+
+  // ===== INIT =====
+  function init() {
+    if (activeProfile) loadProfileToForm(activeProfile);
+    else {
+      const countryEl = document.getElementById('country');
+      if (countryEl) countryEl.value = 'Australia';
+    }
+    renderProfiles();
+    updateBookmarklet();
+    // Swap bookmarklet instructions for touch devices
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      document.getElementById('stepsDesktop').style.display = 'none';
+      document.getElementById('stepsTouch').style.display = 'grid';
+      document.getElementById('dragHint').textContent = '↑ TAP & HOLD → ADD TO BOOKMARKS ↑';
+      document.getElementById('bookmarkletDesc').textContent = 'Tap and hold the button below to save it as a bookmark. Then tap it on any registration page to instantly fill the form.';
+    }
+  }
+
+  // ===== TABS =====
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => {
+      t.classList.toggle('active', ['profile','bookmarklet','demo'][i] === name);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'bookmarklet') updateBookmarklet();
+  }
+
+  // ===== PROFILE FORM =====
+  function getFormData() {
+    const d = {};
+    FIELDS.forEach(f => {
+      const el = document.getElementById(f);
+      d[f] = el ? el.value : '';
+    });
+    return d;
+  }
+
+  function loadProfileToForm(profile) {
+    FIELDS.forEach(f => {
+      const el = document.getElementById(f);
+      if (el) el.value = profile[f] || '';
+    });
+    // Restore doc
+    if (profile.doc) {
+      uploadedDoc = profile.doc;
+      const typeMap = { loe: 0, preapproval: 1, other: 2 };
+      const tabs = document.querySelectorAll('.doc-type-tab');
+      tabs.forEach(t => t.classList.remove('active'));
+      const tabIdx = typeMap[profile.doc.type] ?? 0;
+      if (tabs[tabIdx]) { tabs[tabIdx].classList.add('active'); docType = profile.doc.type; }
+    } else {
+      uploadedDoc = null;
+    }
+    renderDocPreview();
+  }
+
+  function clearForm() {
+    FIELDS.forEach(f => {
+      const el = document.getElementById(f);
+      if (el) el.value = '';
+    });
+    activeProfile = null;
+    try { localStorage.removeItem('formbot_active'); } catch(e) {}
+    markDirty();
+  }
+
+  function markDirty() { isDirty = true; }
+
+  function saveProfile() {
+    const data = getFormData();
+    if (!data.firstName && !data.email) {
+      showToast('⚠️ Enter at least a name or email');
+      return;
+    }
+    data.id = activeProfile?.id || Date.now().toString();
+    data.savedAt = new Date().toISOString();
+
+    const idx = profiles.findIndex(p => p.id === data.id);
+    if (idx >= 0) profiles[idx] = data;
+    else profiles.push(data);
+
+    activeProfile = data;
+    try { localStorage.setItem('formbot_profiles', JSON.stringify(profiles)); localStorage.setItem('formbot_active', JSON.stringify(data)); } catch(e) {}
+
+    const status = document.getElementById('saveStatus');
+    status.classList.add('show');
+    setTimeout(() => status.classList.remove('show'), 2000);
+
+    // Attach uploaded doc if present
+    if (uploadedDoc) {
+      activeProfile.doc = uploadedDoc;
+      profiles[profiles.findIndex(p => p.id === activeProfile.id)] = activeProfile;
+      try { localStorage.setItem('formbot_profiles', JSON.stringify(profiles)); localStorage.setItem('formbot_active', JSON.stringify(activeProfile)); } catch(e) {}
+    }
+
+    isDirty = false;
+    renderProfiles();
+    updateBookmarklet();
+    showToast('✓ Profile saved!');
+
+    // On touch devices (iPad/iPhone) auto-switch to bookmarklet tab with prompt
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      setTimeout(() => {
+        switchTab('bookmarklet');
+        showToast('📌 Now save the bookmark below!');
+      }, 1200);
+    }
+  }
+
+  // ===== PROFILES LIST =====
+  function renderProfiles() {
+    const list = document.getElementById('profilesList');
+    if (profiles.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="icon">📭</div>No profiles saved yet. Fill in your info above and hit Save.</div>`;
+      return;
+    }
+    list.innerHTML = profiles.map(p => `
+      <div class="profile-item" onclick="loadProfile('${p.id}')">
+        <div class="profile-avatar">${getInitials(p)}</div>
+        <div>
+          <div class="profile-name">${p.firstName || ''} ${p.lastName || ''}</div>
+          <div class="profile-email">${p.email || 'No email'}</div>
+        </div>
+        <div class="profile-actions" onclick="event.stopPropagation()">
+          <button class="icon-btn" title="Load" onclick="loadProfile('${p.id}')">✏️</button>
+          <button class="icon-btn del" title="Delete" onclick="deleteProfile('${p.id}')">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function getInitials(p) {
+    const f = (p.firstName || '?')[0].toUpperCase();
+    const l = (p.lastName || '')[0]?.toUpperCase() || '';
+    return f + l;
+  }
+
+  function loadProfile(id) {
+    const profile = profiles.find(p => p.id === id);
+    if (!profile) return;
+    activeProfile = profile;
+    loadProfileToForm(profile);
+    localStorage.setItem('formbot_active', JSON.stringify(profile));
+    switchTab('profile');
+    showToast('✓ Profile loaded');
+  }
+
+  function deleteProfile(id) {
+    profiles = profiles.filter(p => p.id !== id);
+    localStorage.setItem('formbot_profiles', JSON.stringify(profiles));
+    if (activeProfile?.id === id) {
+      activeProfile = null;
+      try { localStorage.removeItem('formbot_active'); } catch(e) {}
+      clearForm();
+    }
+    renderProfiles();
+    updateBookmarklet();
+    showToast('🗑️ Profile deleted');
+  }
+
+  // ===== BOOKMARKLET =====
+  // Profile is embedded directly into the bookmark — no localStorage needed.
+  // Works on iPad/iOS where file:// pages can't access localStorage.
+  function updateBookmarklet() {
+    const profile = activeProfile || getFormData();
+
+    // Strip the doc (base64 PDF) to keep bookmark URL small
+    const p = Object.assign({}, profile);
+    delete p.doc;
+
+    // Encode profile as base64 to avoid ALL escaping issues inside the bookmarklet
+    const hasData = Object.values(p).some(v => v && v !== '');
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(p))));
+
+    const script = `(function(){
+  var p=JSON.parse(decodeURIComponent(escape(atob('${encoded}'))));
+  if(!p||!Object.keys(p).some(function(k){return p[k];})){alert('FormBot: Fill in your profile and tap Save first, then re-save this bookmark.');return;}
+  var map={
+    firstName:['first','firstname','fname','given','forename','given-name','first_name','first-name','first name'],
+    lastName:['last','lastname','lname','surname','family','family-name','last_name','last-name','last name'],
+    email:['email','e-mail','mail','email address'],
+    phone:['phone','tel','telephone','mobile','cell','phonenumber','contact number','contactnumber','contact_number','contact-number','phone number'],
+    lotNumber:['lot','lotnumber','lot_number','lot-number','lot_preference_1','lot1','lotpreference1','first_choice','firstchoice'],
+    lotNumber2:['lot2','lotnumber2','lot_number_2','lot_preference_2','second_choice','secondchoice'],
+    lotNumber3:['lot3','lotnumber3','lot_number_3','lot_preference_3','third_choice','thirdchoice'],
+    unitNumber:['unit','apt','apartment','suite','flat','unit_number','unit-number','unitno'],
+    streetNumber:['streetnumber','street_number','street-number','streetno','housenumber','house_number'],
+    streetName:['streetname','street_name','street-name'],
+    address:['address','addr','street','address1','address-line1'],
+    city:['city','town','locality','suburb'],
+    state:['state','region','province','county','territory'],
+    zip:['zip','postal','postcode','zipcode','post_code','post-code'],
+    country:['country','nation']
+  };
+  function lbl(el){
+    var t='';
+    if(el.id){var l=document.querySelector('label[for="'+el.id+'"]');if(l)t=l.textContent;}
+    if(!t){var w=el.closest('label');if(w)t=w.textContent;}
+    if(!t){var prev=el.previousElementSibling;if(prev)t=prev.textContent;}
+    return t.toLowerCase();
+  }
+  function fill(el,val){
+    try{
+      var proto=el.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;
+      var s=Object.getOwnPropertyDescriptor(proto,'value');
+      if(s&&s.set)s.set.call(el,val);else el.value=val;
+    }catch(e){el.value=val;}
+    ['input','change','blur'].forEach(function(ev){el.dispatchEvent(new Event(ev,{bubbles:true}));});
+    el.style.outline='2px solid #00e5a0';
+  }
+  var filled=0;
+  document.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]):not([type=checkbox]):not([type=radio]),select,textarea').forEach(function(el){
+    var attrs=[el.name,el.id,el.placeholder,el.getAttribute('autocomplete'),el.getAttribute('aria-label'),lbl(el)].map(function(a){return(a||'').toLowerCase();}).join(' ');
+    for(var key in map){
+      if(p[key]&&map[key].some(function(k){return attrs.indexOf(k)>-1;})){
+        fill(el,p[key]);filled++;break;
+      }
+    }
+  });
+  var n=document.createElement('div');
+  n.style.cssText='position:fixed;top:20px;right:20px;z-index:99999;background:#0a0a0f;color:#00e5a0;border:1px solid #00e5a0;border-radius:10px;padding:14px 20px;font-family:monospace;font-size:14px;box-shadow:0 4px 20px rgba(0,229,160,0.3);max-width:300px;line-height:1.5';
+  n.textContent=filled>0?'\u2713 FormBot filled '+filled+' field'+(filled>1?'s':'')+'!':'FormBot: No matching fields found. The form may still be loading \u2014 try again in a moment.';
+  document.body.appendChild(n);
+  setTimeout(function(){n.remove();},4000);
+})();`;
+
+    const href = 'javascript:' + encodeURIComponent(script);
+    document.getElementById('bookmarkletLink').href = href;
+
+    // Show/hide the "save bookmark" reminder banner
+    const banner = document.getElementById('bookmarkSaveBanner');
+    if (banner) {
+      banner.style.display = hasData ? 'flex' : 'none';
+    }
+  }
+
+  // ===== DEMO AUTOFILL =====
+  function autofillDemo() {
+    const profile = activeProfile || getFormData();
+    const demoMap = {
+      firstName:   'demo-firstName',
+      lastName:    'demo-lastName',
+      email:       'demo-email',
+      phone:       'demo-phone',
+      address:     'demo-address',
+      city:        'demo-city',
+      zip:         'demo-zip',
+      lotNumber:   'demo-lotNumber',
+      lotNumber2:  'demo-lotNumber2',
+      lotNumber3:  'demo-lotNumber3',
+    };
+
+    let filled = 0;
+    let delay = 0;
+
+    for (const [key, demoId] of Object.entries(demoMap)) {
+      if (profile[key]) {
+        setTimeout(() => {
+          const el = document.getElementById(demoId);
+          const wrapper = el?.parentElement;
+          el.value = profile[key];
+          wrapper?.classList.add('field-filled');
+          setTimeout(() => wrapper?.classList.remove('field-filled'), 800);
+        }, delay);
+        delay += 80;
+        filled++;
+      }
+    }
+
+    // Autofill doc from profile
+    if (uploadedDoc) {
+      demoUploadedDoc = { name: uploadedDoc.name, size: uploadedDoc.size, type: uploadedDoc.type };
+      ['loe','preapproval','other'].forEach(t => {
+        const el = document.getElementById('demoTab-' + t);
+        if (el) el.classList.toggle('active', t === uploadedDoc.type);
+      });
+      // Enable the eligibility toggle
+      if (!eligibilityActive) toggleEligibility();
+      setTimeout(() => renderDemoDocPreview(), delay);
+      filled++;
+    }
+
+    if (filled === 0) {
+      showToast('⚠️ Save a profile first in "My Profiles"');
+    } else {
+      setTimeout(() => showToast(`⚡ Filled ${filled} fields!`), delay + 80);
+    }
+  }
+
+  function clearDemo() {
+    ['firstName','lastName','email','phone','address','city','zip','lotNumber','lotNumber2','lotNumber3'].forEach(f => {
+      const el = document.getElementById('demo-' + f);
+      if (el) el.value = '';
+    });
+    if (eligibilityActive) toggleEligibility();
+    else removeDemoDoc();
+  }
+
+  // ===== ELIGIBILITY TOGGLE =====
+  let eligibilityActive = false;
+
+  function toggleEligibility() {
+    eligibilityActive = !eligibilityActive;
+    const row = document.getElementById('eligibilityToggleRow');
+    const sw = document.getElementById('eligibilitySwitch');
+    const section = document.getElementById('eligibilityPdfSection');
+    row.classList.toggle('on', eligibilityActive);
+    sw.classList.toggle('on', eligibilityActive);
+    section.classList.toggle('visible', eligibilityActive);
+    if (!eligibilityActive) removeDemoDoc();
+  }
+
+  // ===== DEMO DOC UPLOAD =====
+  let demoUploadedDoc = null;
+  let demoDocType = 'loe';
+
+  function setDemoDocType(type, btn) {
+    demoDocType = type;
+    document.querySelectorAll('#demoUploadZone').forEach(() => {});
+    ['loe','preapproval','other'].forEach(t => {
+      const el = document.getElementById('demoTab-' + t);
+      if (el) el.classList.toggle('active', t === type);
+    });
+  }
+
+  function handleDemoFileSelect(file) {
+    if (!file) return;
+    if (file.type !== 'application/pdf') { showToast('⚠️ Please upload a PDF file'); return; }
+    if (file.size > 10 * 1024 * 1024) { showToast('⚠️ File must be under 10MB'); return; }
+    processDemoDoc(file);
+  }
+
+  function handleDemoDrop(e) {
+    e.preventDefault();
+    document.getElementById('demoUploadZone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleDemoFileSelect(file);
+  }
+
+  function processDemoDoc(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      demoUploadedDoc = { name: file.name, size: file.size, type: demoDocType };
+      renderDemoDocPreview();
+      showToast('📄 Document attached!');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderDemoDocPreview() {
+    const el = document.getElementById('demoDocPreview');
+    if (!demoUploadedDoc) { el.innerHTML = ''; return; }
+    const labels = { loe: 'Letter of Eligibility', preapproval: 'Pre-Approval', other: 'Document' };
+    const kb = (demoUploadedDoc.size / 1024).toFixed(1);
+    el.innerHTML = `
+      <div class="doc-card">
+        <div class="doc-icon">📄</div>
+        <div class="doc-info">
+          <div class="doc-name">${demoUploadedDoc.name}</div>
+          <div class="doc-meta">${labels[demoUploadedDoc.type] || 'Document'} · ${kb} KB</div>
+        </div>
+        <button class="doc-remove" onclick="removeDemoDoc()" title="Remove">✕</button>
+      </div>`;
+  }
+
+  function removeDemoDoc() {
+    demoUploadedDoc = null;
+    document.getElementById('demoPdfInput').value = '';
+    renderDemoDocPreview();
+    showToast('🗑️ Document removed');
+  }
+
+  // ===== TOAST =====
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  init();
+
+  // ===== DOCUMENT UPLOAD =====
+  function setDocType(type, btn) {
+    docType = type;
+    document.querySelectorAll('.doc-type-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function handleFileSelect(file) {
+    if (!file) return;
+    if (file.type !== 'application/pdf') { showToast('⚠️ Please upload a PDF file'); return; }
+    if (file.size > 10 * 1024 * 1024) { showToast('⚠️ File must be under 10MB'); return; }
+    processDoc(file);
+  }
+
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('uploadZone').classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFileSelect(file);
+  }
+
+  function processDoc(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      uploadedDoc = { name: file.name, size: file.size, type: docType, data: e.target.result, savedAt: new Date().toISOString() };
+      renderDocPreview();
+      showToast('📄 Document attached!');
+      markDirty();
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderDocPreview() {
+    const el = document.getElementById('docPreview');
+    if (!uploadedDoc) { el.innerHTML = ''; return; }
+    const labels = { loe: 'Letter of Eligibility', preapproval: 'Pre-Approval', other: 'Document' };
+    const kb = (uploadedDoc.size / 1024).toFixed(1);
+    el.innerHTML = `
+      <div class="doc-card">
+        <div class="doc-icon">📄</div>
+        <div class="doc-info">
+          <div class="doc-name">${uploadedDoc.name}</div>
+          <div class="doc-meta">${labels[uploadedDoc.type] || 'Document'} · ${kb} KB</div>
+        </div>
+        <button class="doc-remove" onclick="removeDoc()" title="Remove">✕</button>
+      </div>`;
+  }
+
+  function removeDoc() {
+    uploadedDoc = null;
+    document.getElementById('pdfInput').value = '';
+    renderDocPreview();
+    showToast('🗑️ Document removed');
+  }
+
+
+</script>
+</body>
+</html>
